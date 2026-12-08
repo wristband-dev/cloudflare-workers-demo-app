@@ -26,7 +26,4 @@
     "ip": "localhost",
     "port": 6001,
   },
-  "observability": {
-    "enabled": true,
-  },
 }

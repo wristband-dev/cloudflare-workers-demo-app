@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 
 import type { HelloWorldData, Tenant } from '../../shared/types';
-import { requireJwt, requireSession } from '../auth-guards';
+import { requireJwt, requireSession, unauthorized } from '../auth-guards';
 
 /**
  * Hello World API protected by the session cookie and CSRF token (SESSION strategy).
@@ -31,8 +31,7 @@ export async function helloWithToken(request: Request): Promise<Response> {
 
 /**
  * Tenant API protected by the session cookie. It calls the Wristband Tenant API with the access token from the
- * session. Together with the client-side /server page, it replaces the server-side rendered (SSR) page of the
- * Next.js demo app.
+ * session, and the /server page displays the result.
  */
 export async function getTenant(request: Request): Promise<Response> {
   /* WRISTBAND_TOUCHPOINT - AUTHENTICATION */
@@ -41,14 +40,27 @@ export async function getTenant(request: Request): Promise<Response> {
     return failure;
   }
 
-  const { accessToken, tenantId = '' } = session;
+  const { accessToken, tenantId } = session;
+  if (!tenantId) {
+    return unauthorized();
+  }
+
   const tenantUrl = `https://${env.APPLICATION_VANITY_DOMAIN}/api/v1/tenants/${encodeURIComponent(tenantId)}`;
   const tenantResponse = await fetch(tenantUrl, {
     headers: { Accept: 'application/json', Authorization: `Bearer ${accessToken}` },
   });
 
+  // Wristband rejected the access token, so the user has to log in again.
+  if (tenantResponse.status === 401) {
+    return session.destroyToResponse(unauthorized());
+  }
+  // The user's role doesn't allow reading the tenant. Keep the session: logging in again wouldn't help.
+  if (tenantResponse.status === 403) {
+    return Response.json({ error: 'Forbidden' }, { status: 403 });
+  }
   if (tenantResponse.status !== 200) {
-    throw new Error(`Get tenant failed. Status: [${tenantResponse.status}], Message: [${tenantResponse.statusText}]`);
+    console.error(`Get tenant failed. Status: [${tenantResponse.status}], Message: [${tenantResponse.statusText}]`);
+    return Response.json({ error: 'Bad Gateway' }, { status: 502 });
   }
 
   const tenant: Tenant = await tenantResponse.json();

@@ -16,9 +16,9 @@ import { getSession, type SessionData, type SessionOptions } from '@wristband/ty
  * to start (it only appears to work under `vite dev`, which evaluates the module during a request).
  */
 export const wristbandAuth = createWristbandAuth({
-  clientId: env.CLIENT_ID,
-  clientSecret: env.CLIENT_SECRET,
-  wristbandApplicationVanityDomain: env.APPLICATION_VANITY_DOMAIN,
+  clientId: requireEnv('CLIENT_ID'),
+  clientSecret: requireEnv('CLIENT_SECRET'),
+  wristbandApplicationVanityDomain: requireEnv('APPLICATION_VANITY_DOMAIN'),
   scopes: ['openid', 'offline_access', 'email', 'profile', 'roles'],
   dangerouslyDisableSecureCookies: true, // IMPORTANT: Only for local development. Don't use in Production!
 });
@@ -30,10 +30,10 @@ export const wristbandAuth = createWristbandAuth({
  * Signing keys are fetched from the Wristband JWKS endpoint and cached in memory.
  */
 export const wristbandJwtValidator = createWristbandJwtValidator({
-  wristbandApplicationVanityDomain: env.APPLICATION_VANITY_DOMAIN,
+  wristbandApplicationVanityDomain: requireEnv('APPLICATION_VANITY_DOMAIN'),
 });
 
-/* WRISTBAND_TOUCHPOINT - SESSION */
+/* WRISTBAND_TOUCHPOINT - AUTHENTICATION */
 
 /**
  * Custom session data type for this application.
@@ -69,3 +69,14 @@ export function getRequestSession(request: Request) {
 }
 
 export type MySession = Awaited<ReturnType<typeof getRequestSession>>;
+
+/** Reads a Worker variable from `.dev.vars`, failing with setup instructions when it's missing or still a placeholder. */
+function requireEnv(name: 'APPLICATION_VANITY_DOMAIN' | 'CLIENT_ID' | 'CLIENT_SECRET'): string {
+  const value = env[name] as string | undefined;
+  if (!value || value === 'replace-me') {
+    throw new Error(
+      `Missing ${name}. Copy .dev.vars.example to .dev.vars, fill in the values from your Wristband application, and restart the dev server.`
+    );
+  }
+  return value;
+}
