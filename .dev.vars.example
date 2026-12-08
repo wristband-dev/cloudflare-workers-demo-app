@@ -1,0 +1,5 @@
+# Copy this file to ".dev.vars" and replace the values with the ones from your Wristband application.
+# ".dev.vars" is gitignored. Wrangler and the Cloudflare Vite plugin load it into the Worker's `env` locally.
+APPLICATION_VANITY_DOMAIN=replace-me
+CLIENT_ID=replace-me
+CLIENT_SECRET=replace-me

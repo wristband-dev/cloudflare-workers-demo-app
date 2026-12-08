@@ -1,0 +1,32 @@
+/**
+ * Wrangler configuration for the Wristband Cloudflare Workers demo app.
+ *
+ * This app is meant to run locally only (`npm run dev`). There is intentionally no `account_id`, no remote bindings,
+ * and no `nodejs_compat` compatibility flag: the Wristband SDKs only use Web Standard APIs.
+ *
+ * https://developers.cloudflare.com/workers/wrangler/configuration/
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wristband-cloudflare-workers-demo-app",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "send_metrics": false,
+  "assets": {
+    "binding": "ASSETS",
+    // Unknown paths fall back to the React SPA's index.html.
+    "not_found_handling": "single-page-application",
+    // Only API routes reach the Worker. Pages and other static assets (JS, CSS, images) are served directly, and the
+    // React SPA sends signed-out users to login with react-client-auth.
+    "run_worker_first": ["/api/*"],
+  },
+  // Only used when running the built Worker with `npx wrangler dev` (after `npm run build`). With the Cloudflare Vite
+  // plugin (`npm run dev` / `npm run preview`), the host and port come from vite.config.ts.
+  "dev": {
+    "ip": "localhost",
+    "port": 6001,
+  },
+  "observability": {
+    "enabled": true,
+  },
+}
