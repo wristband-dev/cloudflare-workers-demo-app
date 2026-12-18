@@ -1,3 +1,5 @@
+import { WristbandError } from '@wristband/typescript-auth';
+
 import { requireSession } from '../auth-guards';
 import { getRequestSession, wristbandAuth } from '../wristband';
 
@@ -18,9 +20,23 @@ export async function callbackEndpoint(request: Request): Promise<Response> {
   /* WRISTBAND_TOUCHPOINT - AUTHENTICATION */
   // After the user authenticates, exchange the incoming authorization code for JWTs and also retrieve userinfo.
   // On success, the ready-made response redirects to the validated return URL, or to the home page.
-  const callbackResult = await wristbandAuth.callback(request, (_request, callbackData) => {
-    return callbackData.returnUrl ?? '/';
-  });
+  let callbackResult: Awaited<ReturnType<typeof wristbandAuth.callback>>;
+  try {
+    callbackResult = await wristbandAuth.callback(request, (_request, callbackData) => {
+      return callbackData.returnUrl ?? '/';
+    });
+  } catch (error: unknown) {
+    // For example, Wristband returned an error other than login_required, the callback URL was opened without the
+    // expected query params, or the token exchange failed. Log the details server-side only.
+    console.error(
+      'Callback failed:',
+      error instanceof WristbandError ? `${error.code}: ${error.errorDescription}` : error
+    );
+    return new Response('Login failed. Check the Worker logs for details, then try logging in again.', {
+      status: 500,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+    });
+  }
 
   // Certain edge cases may require you to redirect back to the Login Endpoint.
   if (callbackResult.type === 'redirect_required') {
@@ -42,11 +58,18 @@ export async function logoutEndpoint(request: Request): Promise<Response> {
   /* WRISTBAND_TOUCHPOINT - AUTHENTICATION */
   // Revoke the refresh token and redirect to the Wristband Logout Endpoint.
   const session = await getRequestSession(request);
-  const response = await wristbandAuth.logout(request, {
-    refreshToken: session.refreshToken,
-    tenantCustomDomain: session.tenantCustomDomain,
-    tenantName: session.tenantName,
-  });
+  let response: Response;
+  try {
+    response = await wristbandAuth.logout(request, {
+      refreshToken: session.refreshToken,
+      tenantCustomDomain: session.tenantCustomDomain,
+      tenantName: session.tenantName,
+    });
+  } catch (error: unknown) {
+    // For example, the Wristband configuration couldn't be loaded. Still sign the user out of this app.
+    console.error('Logout failed:', error);
+    response = new Response(null, { status: 302, headers: { Location: '/', 'Cache-Control': 'no-store' } });
+  }
 
   // Always destroy the session (and the CSRF cookie).
   return session.destroyToResponse(response);
@@ -60,7 +83,7 @@ export async function logoutEndpoint(request: Request): Promise<Response> {
  * react-client-auth SDK redirect to the Login Endpoint.
  */
 export async function sessionEndpoint(request: Request): Promise<Response> {
-  /* WRISTBAND_TOUCHPOINT - SESSION */
+  /* WRISTBAND_TOUCHPOINT - AUTHENTICATION */
   const { session, failure } = await requireSession(request, { requireCsrf: false });
   if (failure) {
     return failure;
@@ -81,7 +104,7 @@ export async function sessionEndpoint(request: Request): Promise<Response> {
  * present in the React SDK client-side cache. Expired access tokens are refreshed first.
  */
 export async function tokenEndpoint(request: Request): Promise<Response> {
-  /* WRISTBAND_TOUCHPOINT - SESSION */
+  /* WRISTBAND_TOUCHPOINT - AUTHENTICATION */
   const { session, failure } = await requireSession(request, { requireCsrf: false });
   if (failure) {
     return failure;

@@ -1,3 +1,5 @@
+import { WristbandError } from '@wristband/typescript-auth';
+
 import {
   CSRF_TOKEN_HEADER_NAME,
   getRequestSession,
@@ -7,8 +9,8 @@ import {
 } from './wristband';
 
 /**
- * Hand-written route protection. This replaces the Next.js auth middleware/proxy from the Next.js demo app:
- * `@wristband/typescript-auth` only provides the auth flows, so the Worker checks the session or access token itself.
+ * Route protection. `@wristband/typescript-auth` provides the auth flows (login, callback, logout, token refresh), so
+ * the Worker checks the session cookie or access token itself.
  */
 
 /** Result of an auth check: either the authenticated session, or the response to return instead. */
@@ -17,7 +19,8 @@ export type SessionAuthResult = { session: MySession; failure?: never } | { sess
 /**
  * Authenticates a request with the session cookie (the SESSION strategy).
  *
- * - Fails with 401 when there is no authenticated session or an expired access token can't be refreshed.
+ * - Fails with 401 when there is no authenticated session, or when Wristband rejects the refresh token (the session is
+ *   destroyed). Fails with 503 when Wristband can't be reached to refresh, so an outage doesn't log users out.
  * - With `requireCsrf`, fails with 403 when the "X-CSRF-TOKEN" header doesn't match the session's CSRF token.
  * - Refreshes the access token when it has expired. Callers must save the session to their response with
  *   `session.saveToResponse()`, which persists refreshed tokens and extends the session ("rolling" expiration).
@@ -33,7 +36,7 @@ export async function requireSession(
   }
 
   /* WRISTBAND_TOUCHPOINT - CSRF */
-  if (requireCsrf && (!session.csrfToken || request.headers.get(CSRF_TOKEN_HEADER_NAME) !== session.csrfToken)) {
+  if (requireCsrf && !(await isValidCsrfToken(request.headers.get(CSRF_TOKEN_HEADER_NAME), session.csrfToken))) {
     return { failure: Response.json({ error: 'Forbidden' }, { status: 403 }) };
   }
 
@@ -48,7 +51,10 @@ export async function requireSession(
       }
     } catch (error: unknown) {
       console.error('Token refresh failed:', error);
-      return { failure: unauthorized() };
+      if (error instanceof WristbandError && error.code === 'invalid_refresh_token') {
+        return { failure: await session.destroyToResponse(unauthorized()) };
+      }
+      return { failure: Response.json({ error: 'Service Unavailable' }, { status: 503 }) };
     }
   }
 
@@ -71,6 +77,22 @@ export async function requireJwt(request: Request): Promise<Response | null> {
   }
 }
 
-function unauthorized(): Response {
+/**
+ * Compares the CSRF header with the session's token in constant time. Hashing both values first gives them equal
+ * lengths, which `crypto.subtle.timingSafeEqual()` (built into Workers) requires.
+ */
+async function isValidCsrfToken(headerToken: string | null, sessionToken: string | undefined): Promise<boolean> {
+  if (!headerToken || !sessionToken) {
+    return false;
+  }
+  const encoder = new TextEncoder();
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest('SHA-256', encoder.encode(headerToken)),
+    crypto.subtle.digest('SHA-256', encoder.encode(sessionToken)),
+  ]);
+  return crypto.subtle.timingSafeEqual(a, b);
+}
+
+export function unauthorized(): Response {
   return Response.json({ error: 'Unauthorized' }, { status: 401 });
 }

@@ -38,6 +38,8 @@ The app runs locally with Vite and the Cloudflare Vite plugin, which runs the Wo
 
 ## Getting Started
 
+Prerequisites: Node.js 22.3 or later, and port `6001` free on your machine. You don't need a Cloudflare account: the Worker runs locally in `workerd`, the Workers runtime.
+
 You can start up the demo application in a few simple steps.
 
 ### 1) Sign up for a Wristband account.
@@ -52,7 +54,7 @@ After your Wristband account is set up, log in to the Wristband dashboard. Once 
 - Step 2: Subject to Authenticate - Humans
 - Step 3: Application Framework - Next.js (Pages Router)
 
-The dashboard doesn't have a Cloudflare Workers option yet. This demo listens on the same port (`6001`) and uses the same Auth Endpoint paths as the Next.js demo app, so the Login URL (`http://localhost:6001/api/auth/login`) and Redirect URI (`http://localhost:6001/api/auth/callback`) that the dashboard sets up work as they are.
+The dashboard doesn't have a Cloudflare Workers option yet. This demo listens on the same port (`6001`) and uses the same Auth Endpoint paths as the Next.js demo app, so the Login URL (`http://localhost:6001/api/auth/login`) and Redirect URI (`http://localhost:6001/api/auth/callback`) that the dashboard sets up work as they are. After the app is created, the dashboard's instructions refer to the Next.js demo app's repository and a `.env` file; use this repository and the `.dev.vars` file from the next step instead.
 
 You can also follow the [Demo App Guide](https://docs.wristband.dev/docs/setting-up-a-demo-app) for more information.
 
@@ -91,7 +93,17 @@ npm run dev
 
 This runs Vite with the [Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/): the Worker runs in `workerd` (the Workers runtime) and the React SPA gets hot module replacement.
 
+Open the app at [http://localhost:6001](http://localhost:6001).
+
+> [!WARNING]
+> Use `localhost`, not `127.0.0.1`. The Login URL and Redirect URI use `localhost`, and cookies set on one host aren't sent to the other, so logins started on `127.0.0.1` fail.
+
 To debug the Worker, open `http://localhost:6001/__debug` for Chrome DevTools.
+
+#### Troubleshooting
+
+- **`Missing CLIENT_ID` (or another variable) on startup:** `.dev.vars` is missing or still has the `replace-me` values. Fill it in (step 3) and restart the dev server.
+- **Type errors after `npm run cf-typegen`:** the generated `Env` type only includes the variables in `.dev.vars`, so create `.dev.vars` before running it.
 
 #### Production mode (optional)
 

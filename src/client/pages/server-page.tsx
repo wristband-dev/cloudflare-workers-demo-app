@@ -28,8 +28,12 @@ export function ServerPage() {
         console.error(err);
 
         /* WRISTBAND_TOUCHPOINT - AUTHENTICATION */
-        if (isAxiosError(err) && [401, 403].includes(err.response?.status ?? 0)) {
+        if (isAxiosError(err) && err.response?.status === 401) {
           redirectToLogin('/api/auth/login', { tenantName });
+        } else if (isAxiosError(err) && err.response?.status === 403) {
+          setError(
+            "Your role doesn't have permission to read the tenant. Check its permissions in the Wristband Dashboard."
+          );
         } else {
           setError('Failed to load tenant information.');
         }
@@ -41,9 +45,8 @@ export function ServerPage() {
       <div className="mt-8 mb-4 mx-auto">
         <h1 className="text-2xl font-bold underline">Server-Side API Call</h1>
         <p className="mt-8 mx-auto">
-          This client-side page replaces the server-side rendered page of the Next.js demo app. It calls a protected API
-          route on the Worker, which uses the access token from the session to fetch the tenant from the Wristband
-          Tenant API.
+          This page calls a protected API route on the Worker, which uses the access token from the session to fetch the
+          tenant from the Wristband Tenant API.
         </p>
       </div>
       <div className="my-8 mx-auto">
