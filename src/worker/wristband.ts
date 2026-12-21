@@ -51,7 +51,7 @@ export interface MySessionData extends SessionData {
  *
  * IMPORTANT: In production, use a strong secret from a Worker secret and set "secure: true".
  */
-const sessionOptions: SessionOptions = {
+export const sessionOptions: SessionOptions = {
   secrets: 'dummy-value-463a-812c-0d8db87c0ec5c1',
   secure: false, // IMPORTANT: Only for local development. Don't use in Production!
   enableCsrfProtection: true,

@@ -54,7 +54,7 @@ After your Wristband account is set up, log in to the Wristband dashboard. Once 
 - Step 2: Subject to Authenticate - Humans
 - Step 3: Application Framework - Next.js (Pages Router)
 
-The dashboard doesn't have a Cloudflare Workers option yet. This demo listens on the same port (`6001`) and uses the same Auth Endpoint paths as the Next.js demo app, so the Login URL (`http://localhost:6001/api/auth/login`) and Redirect URI (`http://localhost:6001/api/auth/callback`) that the dashboard sets up work as they are. After the app is created, the dashboard's instructions refer to the Next.js demo app's repository and a `.env` file; use this repository and the `.dev.vars` file from the next step instead.
+NOTE: The dashboard doesn't have a Cloudflare Workers option yet. This demo listens on the same port (`6001`) and uses the same Auth Endpoint paths as the Next.js demo app, so the Login URL (`http://localhost:6001/api/auth/login`) and Redirect URI (`http://localhost:6001/api/auth/callback`) that the dashboard sets up work as they are.
 
 You can also follow the [Demo App Guide](https://docs.wristband.dev/docs/setting-up-a-demo-app) for more information.
 

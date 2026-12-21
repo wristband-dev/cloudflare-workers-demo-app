@@ -1,43 +1,44 @@
+/**
+ * Route protection. `@wristband/typescript-auth` provides the auth flows (login, callback, logout, token refresh),
+ * so the Worker checks the session cookie or access token itself.
+ */
 import { WristbandError } from '@wristband/typescript-auth';
 
 import {
   CSRF_TOKEN_HEADER_NAME,
   getRequestSession,
   type MySession,
+  sessionOptions,
   wristbandAuth,
   wristbandJwtValidator,
 } from './wristband';
-
-/**
- * Route protection. `@wristband/typescript-auth` provides the auth flows (login, callback, logout, token refresh), so
- * the Worker checks the session cookie or access token itself.
- */
+import { forbidden, serviceUnavailable, unauthorized } from './responses';
 
 /** Result of an auth check: either the authenticated session, or the response to return instead. */
-export type SessionAuthResult = { session: MySession; failure?: never } | { session?: never; failure: Response };
+export type SessionAuthResult =
+  { session: MySession; failureResponse?: never } | { session?: never; failureResponse: Response };
 
 /**
  * Authenticates a request with the session cookie (the SESSION strategy).
  *
- * - Fails with 401 when there is no authenticated session, or when Wristband rejects the refresh token (the session is
- *   destroyed). Fails with 503 when Wristband can't be reached to refresh, so an outage doesn't log users out.
+ * - Fails with 401 when there is no authenticated session, or when Wristband rejects the refresh token. Fails with 503 when Wristband can't be reached to refresh, so an outage doesn't log users out.
  * - With `requireCsrf`, fails with 403 when the "X-CSRF-TOKEN" header doesn't match the session's CSRF token.
  * - Refreshes the access token when it has expired. Callers must save the session to their response with
  *   `session.saveToResponse()`, which persists refreshed tokens and extends the session ("rolling" expiration).
  */
-export async function requireSession(
-  request: Request,
-  { requireCsrf }: { requireCsrf: boolean }
-): Promise<SessionAuthResult> {
+export async function requireSession(request: Request): Promise<SessionAuthResult> {
   const session = await getRequestSession(request);
 
   if (!session.isAuthenticated) {
-    return { failure: unauthorized() };
+    return { failureResponse: unauthorized() };
   }
 
   /* WRISTBAND_TOUCHPOINT - CSRF */
-  if (requireCsrf && !(await isValidCsrfToken(request.headers.get(CSRF_TOKEN_HEADER_NAME), session.csrfToken))) {
-    return { failure: Response.json({ error: 'Forbidden' }, { status: 403 }) };
+  if (
+    sessionOptions.enableCsrfProtection &&
+    !(await isValidCsrfToken(request.headers.get(CSRF_TOKEN_HEADER_NAME), session.csrfToken))
+  ) {
+    return { failureResponse: forbidden() };
   }
 
   /* WRISTBAND_TOUCHPOINT - AUTHENTICATION */
@@ -52,9 +53,9 @@ export async function requireSession(
     } catch (error: unknown) {
       console.error('Token refresh failed:', error);
       if (error instanceof WristbandError && error.code === 'invalid_refresh_token') {
-        return { failure: await session.destroyToResponse(unauthorized()) };
+        return { failureResponse: unauthorized() };
       }
-      return { failure: Response.json({ error: 'Service Unavailable' }, { status: 503 }) };
+      return { failureResponse: serviceUnavailable() };
     }
   }
 
@@ -91,8 +92,4 @@ async function isValidCsrfToken(headerToken: string | null, sessionToken: string
     crypto.subtle.digest('SHA-256', encoder.encode(sessionToken)),
   ]);
   return crypto.subtle.timingSafeEqual(a, b);
-}
-
-export function unauthorized(): Response {
-  return Response.json({ error: 'Unauthorized' }, { status: 401 });
 }

@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "@wristband/react-client-auth": "^3.3.0",
-    "@wristband/typescript-auth": "file:../e2e/tarballs/wristband-typescript-auth-0.1.0.tgz",
+    "@wristband/typescript-auth": "file:../typescript-auth/wristband-typescript-auth-0.1.0.tgz",
     "@wristband/typescript-jwt": "^0.3.0",
     "@wristband/typescript-session": "^1.0.2",
     "axios": "^1.22.0",
