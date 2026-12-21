@@ -160,11 +160,11 @@ The Worker is a plain `fetch` handler with a small route map (`src/worker/index.
 | `GET /api/auth/login` | None | Redirects to the Wristband Authorize Endpoint. |
 | `GET /api/auth/callback` | None | Completes login, creates the session, and redirects to the return URL or home page. |
 | `GET /api/auth/logout` | None | Revokes the refresh token, destroys the session, and redirects to the Wristband Logout Endpoint. |
-| `GET /api/auth/session` | Session | Session data for the React SPA (401 when logged out). |
-| `GET /api/auth/token` | Session | Access token for the React SPA. |
+| `GET /api/auth/session` | Session + CSRF token | Session data for the React SPA (401 when logged out). |
+| `GET /api/auth/token` | Session + CSRF token | Access token for the React SPA. |
 | `POST /api/v1/hello-with-cookie` | Session + CSRF token | Demo API called with the session cookie. |
 | `POST /api/v1/hello-with-token` | Access token (JWT) | Demo API called with a Bearer token. |
-| `GET /api/v1/tenant` | Session | Calls the Wristband Tenant API with the session's access token. Used by the `/server` page. |
+| `GET /api/v1/tenant` | Session + CSRF token | Calls the Wristband Tenant API with the session's access token. Used by the `/server` page. |
 
 The SPA pages (`/` and `/server`) are static assets. react-client-auth calls the Session Endpoint on load and sends signed-out users to login.
 

@@ -21,8 +21,10 @@ export type SessionAuthResult =
 /**
  * Authenticates a request with the session cookie (the SESSION strategy).
  *
- * - Fails with 401 when there is no authenticated session, or when Wristband rejects the refresh token. Fails with 503 when Wristband can't be reached to refresh, so an outage doesn't log users out.
- * - With `requireCsrf`, fails with 403 when the "X-CSRF-TOKEN" header doesn't match the session's CSRF token.
+ * - Fails with 401 when there is no authenticated session, or when Wristband rejects the refresh token.
+ * - Fails with 503 when Wristband can't be reached to refresh, so an outage doesn't log users out.
+ * - When `enableCsrfProtection` is on in the session options, fails with 403 when the "X-CSRF-TOKEN" header doesn't
+ *   match the session's CSRF token.
  * - Refreshes the access token when it has expired. Callers must save the session to their response with
  *   `session.saveToResponse()`, which persists refreshed tokens and extends the session ("rolling" expiration).
  */

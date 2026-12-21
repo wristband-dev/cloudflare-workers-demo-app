@@ -1,3 +1,4 @@
+import { internalServerError, notFound } from './responses';
 import { getTenant, helloWithCookie, helloWithToken } from './routes/api';
 import { callbackEndpoint, loginEndpoint, logoutEndpoint, sessionEndpoint, tokenEndpoint } from './routes/auth';
 
@@ -49,14 +50,14 @@ export default {
       }
 
       if (pathname.startsWith('/api/')) {
-        return Response.json({ error: 'Not Found' }, { status: 404 });
+        return notFound();
       }
 
       // Only /api/* is routed to the Worker (see wrangler.jsonc), so this is a fallback for local tooling.
       return await env.ASSETS.fetch(request);
     } catch (error: unknown) {
       console.error(error);
-      return Response.json({ error: 'Internal Server Error' }, { status: 500 });
+      return internalServerError();
     }
   },
 } satisfies ExportedHandler<Env>;

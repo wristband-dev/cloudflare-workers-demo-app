@@ -72,5 +72,5 @@ async function helloResponse(request: Request): Promise<Response> {
   }
 
   const currentTime = new Date().toISOString().split('.')[0];
-  return Response.json({ message: `You said "${message}" at ${currentTime}` }, { status: 200 });
+  return Response.json({ message: `You said "${message}" at ${currentTime}` });
 }
