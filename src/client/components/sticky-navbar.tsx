@@ -3,8 +3,8 @@ import { AiOutlineClose, AiOutlineMenu } from 'react-icons/ai';
 import { redirectToLogout } from '@wristband/react-client-auth';
 
 const NAV_LINKS = [
-  { href: '/', title: 'Client' },
-  { href: '/server', title: 'Server' },
+  { href: '/', title: 'Home' },
+  { href: '/server', title: 'Server API Call' },
 ];
 
 const desktopItemClass = 'ml-8 capitalize border-b-2 transition ease-in-out duration-200 text-xl';

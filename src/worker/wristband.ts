@@ -54,8 +54,8 @@ interface MySessionData extends SessionData {
 /**
  * Session configuration used across all session management utilities.
  *
- * CSRF protection is enabled: saving the session also sets a "CSRF-TOKEN" cookie that the React SPA echoes back in
- * the "X-CSRF-TOKEN" header, and protected session-based APIs compare the two.
+ * CSRF protection is off by default. When turned on, saving the session also sets a "CSRF-TOKEN" cookie. The React
+ * SPA echoes it back in the "X-CSRF-TOKEN" header, and session-protected APIs compare the two.
  *
  * IMPORTANT: In production, use a strong secret from a Worker secret and set "secure: true".
  */
@@ -65,7 +65,7 @@ export const sessionOptions: SessionOptions = {
   // IMPORTANT: Only for local development. Don't use in Production!
   secure: false,
 
-  // To turn on CSRF protection, uncomment these lines.
+  // To turn on CSRF protection, uncomment this line.
   // enableCsrfProtection: true,
 };
 
