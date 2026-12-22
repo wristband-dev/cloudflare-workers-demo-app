@@ -4,15 +4,13 @@
  */
 import { WristbandError } from '@wristband/typescript-auth';
 
-import {
-  CSRF_TOKEN_HEADER_NAME,
-  getRequestSession,
-  type MySession,
-  sessionOptions,
-  wristbandAuth,
-  wristbandJwtValidator,
-} from './wristband';
+import { getRequestSession, sessionOptions, wristbandAuth, wristbandJwtValidator } from './wristband';
 import { forbidden, serviceUnavailable, unauthorized } from './responses';
+
+/** The header the React SPA sends the CSRF token in (see src/client/api/frontend-api-client.ts). */
+const CSRF_TOKEN_HEADER_NAME = 'X-CSRF-TOKEN';
+
+type MySession = Awaited<ReturnType<typeof getRequestSession>>;
 
 /** Result of an auth check: either the authenticated session, or the response to return instead. */
 export type SessionAuthResult =
