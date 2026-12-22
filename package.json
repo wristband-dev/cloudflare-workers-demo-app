@@ -12,6 +12,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "tsc -b && vite build",
+    "clean": "rm -rf dist .wrangler",
     "preview": "vite build && vite preview",
     "cf-typegen": "wrangler types src/worker/worker-configuration.d.ts",
     "lint": "tsc -b && eslint .",
@@ -21,7 +22,7 @@
   },
   "dependencies": {
     "@wristband/react-client-auth": "^3.3.0",
-    "@wristband/typescript-auth": "file:../e2e/tarballs/wristband-typescript-auth-0.1.0.tgz",
+    "@wristband/typescript-auth": "^0.1.0",
     "@wristband/typescript-jwt": "^0.3.0",
     "@wristband/typescript-session": "^1.0.2",
     "axios": "^1.22.0",

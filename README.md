@@ -27,7 +27,7 @@
 This is a multi-tenant demo app that serves other companies as its customers. This repo utilizes the Backend Server integration pattern. A single Cloudflare Worker serves both the auth/API routes and a React single-page app (SPA) from Workers static assets. It demonstrates the following:
 
 - How to set up Auth Endpoints to perform login and logout flows in a Worker
-- How to create encrypted cookie-based application sessions with CSRF protection
+- How to create encrypted cookie-based application sessions, with optional CSRF protection
 - How to protect API routes (session cookie or access token) with a few lines of route protection in the Worker
 
 The app runs locally with Vite and the Cloudflare Vite plugin, which runs the Worker in `workerd` (the Workers runtime). You only need a Wristband account: no Cloudflare account, no `wrangler login`, and nothing is deployed.
@@ -52,9 +52,7 @@ After your Wristband account is set up, log in to the Wristband dashboard. Once 
 
 - Step 1: Try a Demo
 - Step 2: Subject to Authenticate - Humans
-- Step 3: Application Framework - Next.js (Pages Router)
-
-The dashboard doesn't have a Cloudflare Workers option yet. This demo listens on the same port (`6001`) and uses the same Auth Endpoint paths as the Next.js demo app, so the Login URL (`http://localhost:6001/api/auth/login`) and Redirect URI (`http://localhost:6001/api/auth/callback`) that the dashboard sets up work as they are. After the app is created, the dashboard's instructions refer to the Next.js demo app's repository and a `.env` file; use this repository and the `.dev.vars` file from the next step instead.
+- Step 3: Application Framework - Cloudflare Workers
 
 You can also follow the [Demo App Guide](https://docs.wristband.dev/docs/setting-up-a-demo-app) for more information.
 
@@ -162,13 +160,13 @@ The Worker is a plain `fetch` handler with a small route map (`src/worker/index.
 | `GET /api/auth/logout` | None | Revokes the refresh token, destroys the session, and redirects to the Wristband Logout Endpoint. |
 | `GET /api/auth/session` | Session | Session data for the React SPA (401 when logged out). |
 | `GET /api/auth/token` | Session | Access token for the React SPA. |
-| `POST /api/v1/hello-with-cookie` | Session + CSRF token | Demo API called with the session cookie. |
+| `POST /api/v1/hello-with-cookie` | Session | Demo API called with the session cookie. |
 | `POST /api/v1/hello-with-token` | Access token (JWT) | Demo API called with a Bearer token. |
 | `GET /api/v1/tenant` | Session | Calls the Wristband Tenant API with the session's access token. Used by the `/server` page. |
 
 The SPA pages (`/` and `/server`) are static assets. react-client-auth calls the Session Endpoint on load and sends signed-out users to login.
 
-Session-protected routes refresh expired access tokens and re-save the session cookie (rolling expiration).
+Session-protected routes refresh expired access tokens and re-save the session cookie (rolling expiration). When CSRF protection is turned on in `src/worker/wristband.ts`, they also require the CSRF token in the `X-CSRF-TOKEN` header.
 
 > [!WARNING]
 > The session secret, `dangerouslyDisableSecureCookies: true`, and `secure: false` in `src/worker/wristband.ts` are for local development over `http://localhost` only. Use a strong secret stored as a Worker secret and secure cookies in production.
@@ -186,7 +184,7 @@ Within the demo app code base, you can search in your IDE of choice for the text
 This demo app uses the following SDKs in the Worker. All of them use only Web Standard APIs, so the Worker needs no `nodejs_compat` flag.
 
 - [@wristband/typescript-auth](https://github.com/wristband-dev/typescript-auth): login, callback, logout, and token refresh.
-- [@wristband/typescript-session](https://github.com/wristband-dev/typescript-session): encrypted cookie-based sessions and CSRF tokens.
+- [@wristband/typescript-session](https://github.com/wristband-dev/typescript-session): encrypted cookie-based sessions, and optional CSRF tokens.
 - [@wristband/typescript-jwt](https://github.com/wristband-dev/typescript-jwt): access token (JWT) validation.
 
 <br>

@@ -41,8 +41,8 @@ export function CookieTestForm() {
       <h2 className="font-bold text-md mb-1">Using Session Cookie From Browser</h2>
       <p className="my-2">
         When the button below is clicked, the browser automatically sends the session cookie in the request to the API
-        route, along with the CSRF token in the X-CSRF-TOKEN header. The Worker validates the session and the CSRF token
-        before allowing access.
+        route. The Worker validates the session before allowing access. When CSRF protection is on, the request also
+        sends the CSRF token in the X-CSRF-TOKEN header, and the Worker validates it too.
       </p>
       <TestHelloButton clicked={sayHelloWithCookie} isLoading={isHelloWorldLoading} />
       {message && <ResponseBox message={message} />}

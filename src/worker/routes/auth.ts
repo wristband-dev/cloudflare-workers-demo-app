@@ -84,15 +84,13 @@ export async function logoutEndpoint(request: Request): Promise<Response> {
  */
 export async function sessionEndpoint(request: Request): Promise<Response> {
   /* WRISTBAND_TOUCHPOINT - AUTHENTICATION */
-  const { session, failure } = await requireSession(request, { requireCsrf: false });
-  if (failure) {
-    return failure;
+  const { session, failureResponse } = await requireSession(request);
+  if (failureResponse) {
+    return failureResponse;
   }
 
-  const sessionResponse = session.getSessionResponse({
-    email: session.email,
-    tenantName: session.tenantName,
-  });
+  const { email, tenantName } = session;
+  const sessionResponse = session.getSessionResponse({ email, tenantName });
   return session.saveToResponse(Response.json(sessionResponse));
 }
 
@@ -105,10 +103,11 @@ export async function sessionEndpoint(request: Request): Promise<Response> {
  */
 export async function tokenEndpoint(request: Request): Promise<Response> {
   /* WRISTBAND_TOUCHPOINT - AUTHENTICATION */
-  const { session, failure } = await requireSession(request, { requireCsrf: false });
-  if (failure) {
-    return failure;
+  const { session, failureResponse } = await requireSession(request);
+  if (failureResponse) {
+    return failureResponse;
   }
 
-  return session.saveToResponse(Response.json(session.getTokenResponse()));
+  const response = Response.json(session.getTokenResponse());
+  return session.saveToResponse(response);
 }
